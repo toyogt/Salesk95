@@ -13,8 +13,8 @@ const allowedAuthPaths = new Set(['token', 'signup', 'recover', 'verify', 'resen
 const allowedTables = new Set([
   'access_manager', 'activity_log', 'attendance_records', 'calendar',
   'distributor_inventory', 'distributor_stock_requests', 'distributors',
-  'inventory_transactions', 'non_buyers', 'order_items', 'orders', 'outlets',
-  'products', 'sales_targets', 'users', 'visit_products', 'visits'
+  'holidays', 'inventory_transactions', 'non_buyers', 'order_items', 'orders', 'outlets',
+  'products', 'sales_targets', 'salesperson_beat_rules', 'users', 'visit_products', 'visits'
 ]);
 const allowedFunctions = new Set(['check_inventory']);
 
@@ -27,7 +27,7 @@ app.use((req, res, next) => {
 });
 
 // Local equivalent of proxy.php. Production continues to execute proxy.php in PHP.
-app.all('/salesk95/proxy.php', express.raw({ type: '*/*', limit: '5mb' }), async (req, res) => {
+app.all('/sales/proxy.php', express.raw({ type: '*/*', limit: '5mb' }), async (req, res) => {
   res.setHeader('Cache-Control', 'no-store, private');
 
   if (!supabaseUrl || !supabaseAnonKey) {
@@ -63,7 +63,7 @@ app.all('/salesk95/proxy.php', express.raw({ type: '*/*', limit: '5mb' }), async
     if (parts[0] === 'rpc' && !allowedFunctions.has(parts[1] || '')) {
       return res.status(403).json({ error: 'Database function not allowed' });
     }
-  } else if (!/^object\/profile-photos(?:\/|$)/.test(apiPath)) {
+  } else if (!/^object\/(?:public\/)?(?:profile-photos|attendance-photos)(?:\/|$)/.test(apiPath)) {
     return res.status(403).json({ error: 'Storage resource not allowed' });
   }
 
@@ -78,11 +78,15 @@ app.all('/salesk95/proxy.php', express.raw({ type: '*/*', limit: '5mb' }), async
   const authorization = typeof req.headers.authorization === 'string'
     ? req.headers.authorization
     : `Bearer ${supabaseAnonKey}`;
+  let contentType = req.headers['content-type'] || 'application/json';
+  if (type === 'rest' && ['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method) && /^text\/plain/i.test(contentType)) {
+    contentType = 'application/json';
+  }
   const headers = {
     apikey: supabaseAnonKey,
     authorization,
     accept: 'application/json',
-    'content-type': req.headers['content-type'] || 'application/json',
+    'content-type': contentType,
     prefer: req.headers.prefer || 'return=representation'
   };
   if (req.headers.range) headers.range = req.headers.range;
@@ -109,14 +113,23 @@ app.all('/salesk95/proxy.php', express.raw({ type: '*/*', limit: '5mb' }), async
 });
 
 app.use(express.json());
-app.use('/salesk95', express.static(appRoot));
+
+app.use('/sales/sales_dashboard', express.static(path.join(appRoot, 'sales_dashboard'), {
+  etag: false,
+  setHeaders: res => res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
+}));
+app.use('/sales/reports', express.static(path.join(appRoot, 'reports'), {
+  etag: false,
+  setHeaders: res => res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
+}));
+app.use('/sales', express.static(appRoot));
 
 app.get('/', (req, res) => {
-  res.redirect('/salesk95/index.html');
+  res.redirect('/sales/index.html');
 });
 
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.listen(PORT, () => {
-  console.log(`Server listening on http://localhost:${PORT}/salesk95/index.html`);
+  console.log(`Server listening on http://localhost:${PORT}/sales/index.html`);
 });

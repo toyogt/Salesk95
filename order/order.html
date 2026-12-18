@@ -9,10 +9,10 @@
     <title>K95 Foods - Sales Order System</title>
     
     <!-- Local Supabase (instead of CDN) -->
-    <script src="/salesk95/lib/supabase.js"></script>
+    <script src="/sales/lib/supabase.js"></script>
     
     <!-- Local Font Awesome -->
-    <link rel="stylesheet" href="/salesk95/lib/fa/css/all.min.css">
+    <link rel="stylesheet" href="/sales/lib/fa/css/all.min.css">
     
     <!-- System font stack (no external requests) -->
     <style>
@@ -25,14 +25,14 @@
     </style>
 
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="order.css?v=1.2.3">
-    <link rel="icon" type="image/png" href="/salesk95/icons/favicon-32x32.png">
+    <link rel="stylesheet" href="order.css?v=1.2.4">
+    <link rel="icon" type="image/png" href="/sales/icons/favicon-32x32.png">
 </head>
 <body>
     <div class="wrap">
         <!-- Header -->
         <div class="header">
-            <a class="logo-icon" href="/salesk95/index.html" aria-label="Go to home page" title="Home">K</a>
+            <a class="logo-icon" href="/sales/index.html" aria-label="Go to home page" title="Home">K</a>
             <h1>K95 Foods - Sales Order System</h1>
         </div>
 
@@ -67,6 +67,7 @@
                         <button type="button" class="mode-btn" data-mode="nonbuyers" onclick="k95App.setOutletMode('nonbuyers')">Non‑Buyers</button>
                         <button type="button" class="mode-btn" data-mode="beatplan" onclick="k95App.setOutletMode('beatplan')">Beat Plan</button>
                     </div>
+                    <div id="beatRotationLabel" class="beat-rotation-label" hidden></div>
                 </div>
                 
                 <!-- Outlet Toggle Buttons -->
@@ -254,6 +255,7 @@
     </div>
 
     <!-- JavaScript - MUST LOAD AFTER Supabase -->
-    <script src="order5.js?v=1.2.3"></script>
+    <script src="/sales/lib/beat_rotation.js?v=1.1.0"></script>
+    <script src="order5.js?v=1.2.6"></script>
 </body>
 </html>

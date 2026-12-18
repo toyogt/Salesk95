@@ -2,6 +2,13 @@ RewriteEngine On
 RewriteCond %{HTTP:Authorization} ^(.*)
 RewriteRule .* - [e=HTTP_AUTHORIZATION:%1]
 
+# Always deliver the latest application files on phones and installed PWAs.
+FileETag None
+Header always unset ETag
+Header always set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+Header always set Pragma "no-cache"
+Header always set Expires "0"
+
 # Remove any existing CSP header
 Header unset Content-Security-Policy
 

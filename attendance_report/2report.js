@@ -21,7 +21,7 @@ const supabaseClient = window.supabase.createClient(
                 const type = isAuth ? 'auth' : 'rest';
                 const apiPath = path.replace(isAuth ? '/auth/v1/' : '/rest/v1/', '');
 
-                const proxyUrl = new URL('/salesk95/proxy.php', window.location.origin);
+                const proxyUrl = new URL('/sales/proxy.php', window.location.origin);
                 proxyUrl.searchParams.set('type', type);
                 proxyUrl.searchParams.set('path', apiPath);
 
@@ -151,7 +151,7 @@ class K95AttendanceReport {
             
             if (error || !session) {
                 console.log('No active session, redirecting to login');
-                window.location.href = '/salesk95/index.html';
+                window.location.href = '/sales/index.html';
                 return;
             }
             
@@ -752,7 +752,7 @@ class K95AttendanceReport {
         // Logout
         document.getElementById('logoutBtn').addEventListener('click', () => {
             supabaseClient.auth.signOut().then(() => {
-                window.location.href = '/salesk95/index.html';
+                window.location.href = '/sales/index.html';
             });
         });
     }

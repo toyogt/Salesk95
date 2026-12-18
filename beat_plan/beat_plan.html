@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>K95 Foods - Beat Plan</title>
+<script src="/sales/lib/supabase.js"></script><script src="/sales/lib/xlsx.full.min.js"></script><script src="/sales/lib/jspdf.umd.min.js"></script><script src="/sales/lib/jspdf.plugin.autotable.min.js"></script>
+<link rel="stylesheet" href="/sales/lib/fa/css/all.min.css">
+<link rel="stylesheet" href="beat_plan.css?v=2.3">
+</head>
+<body>
+<main class="shell">
+<header>
+<div>
+<span class="eyebrow">K95 Foods</span>
+<h1>Beat Plan</h1>
+<p id="planLabel">Choose distributors or salespeople, then press Apply</p>
+</div>
+<a class="home" href="../index.html"><i class="fas fa-home"></i> Home</a>
+</header>
+<section class="filter-box" id="planFilters">
+<button type="button" class="filter-toggle" id="planFilterToggle"><span><i class="fas fa-sliders"></i> Filters</span><i class="fas fa-chevron-down"></i></button>
+<section class="controls">
+<label>Distributors<div id="planDistributors" class="smart-multi"></div></label>
+<label>Salespeople<div id="planPeople" class="smart-multi"></div></label>
+<label>From<input id="planFrom" type="date"></label>
+<label>To<input id="planTo" type="date"></label>
+<button id="planApply" type="button"><i class="fas fa-sync-alt"></i> Apply</button>
+</section>
+<div id="beatRotationLabel" class="beat-rotation-label" hidden></div>
+</section>
+<section id="planState" class="state"><i class="fas fa-sliders"></i> Choose distributors or salespeople, then press Apply.</section>
+<section id="planBoard" hidden>
+<div id="kpiGrid" class="kpi-grid"></div>
+<div id="dayChips" class="chips" hidden></div>
+<div class="toolbar">
+<div id="focusChips" class="chips focus-chips"></div>
+<div class="exports">
+<button type="button" id="exportExcel"><i class="fas fa-file-excel"></i> Excel</button>
+<button type="button" id="exportPdf"><i class="fas fa-file-pdf"></i> PDF</button>
+<button type="button" id="exportJpg"><i class="fas fa-image"></i> JPG</button>
+</div>
+</div>
+<div id="decisions"></div>
+<div id="beatList"></div>
+<div id="pager" class="pager"></div>
+</section>
+</main>
+<script src="/sales/lib/beat_rotation.js?v=1.1.0"></script>
+<script src="beat_plan.js?v=2.0"></script>
+</body>
+</html>

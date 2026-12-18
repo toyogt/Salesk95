@@ -11,10 +11,10 @@
     <meta http-equiv="Expires" content="0">
 
     <!-- Local Supabase JS -->
-    <script src="/salesk95/lib/supabase.js"></script>
+    <script src="/sales/lib/supabase.js"></script>
 
     <!-- Local Font Awesome -->
-    <link rel="stylesheet" href="/salesk95/lib/fa/css/all.min.css">
+    <link rel="stylesheet" href="/sales/lib/fa/css/all.min.css">
 
     <!-- System font stack (no external requests) -->
     <style>
@@ -22,7 +22,7 @@
     </style>
 
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="visit.css?v=2.0.1">
+    <link rel="stylesheet" href="visit.css?v=2.0.3">
     <style>
         /* Additional styles for checklist tiles */
         .checklist-grid {
@@ -109,7 +109,7 @@
     <div class="wrap">
         <!-- Header -->
         <div class="header">
-            <a class="logo-icon" href="/salesk95/index.html" aria-label="Go to home page" title="Home">K</a>
+            <a class="logo-icon" href="/sales/index.html" aria-label="Go to home page" title="Home">K</a>
             <h1>K95 Foods - Visit Form</h1>
         </div>
 
@@ -142,6 +142,7 @@
                         <button type="button" class="mode-btn" data-mode="nonbuyers" onclick="app.setOutletMode('nonbuyers')">Non‑Buyers</button>
                         <button type="button" class="mode-btn" data-mode="beatplan" onclick="app.setOutletMode('beatplan')">Beat Plan</button>
                     </div>
+                    <div id="beatRotationLabel" class="beat-rotation-label" hidden></div>
                 </div>
                 
                 <!-- Outlet Toggle Buttons -->
@@ -336,6 +337,7 @@
     </div>
 
     <!-- JavaScript -->
-    <script src="visit.js?v=2.0.2"></script>
+    <script src="/sales/lib/beat_rotation.js?v=1.1.0"></script>
+    <script src="visit.js?v=2.0.5"></script>
 </body>
 </html>

@@ -35,19 +35,19 @@
 ">
     
     <!-- PWA Meta Tags -->
-    <link rel="manifest" href="/salesk95/manifest.json">
+    <link rel="manifest" href="/sales/manifest.json">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="K95 Sales">
     <link rel="apple-touch-icon" href="icons/android-chrome-192x192.png">
-   <link rel="icon" type="image/png" href="/salesk95/icons/android-chrome-192x192.png">
-   <link rel="apple-touch-icon" href="/salesk95/icons/apple-touch-icon.png">
+   <link rel="icon" type="image/png" href="/sales/icons/android-chrome-192x192.png">
+   <link rel="apple-touch-icon" href="/sales/icons/apple-touch-icon.png">
     <title>K95 FOODS PRIVATE LIMITED</title>
     
     <!-- Supabase JS (for auth) -->
-    <script src="/salesk95/lib/supabase.js"></script>
+    <script src="/sales/lib/supabase.js"></script>
     <!-- Font Awesome 6 (free) -->
-    <link rel="stylesheet" href="/salesk95/lib/fa/css/all.min.css">
+    <link rel="stylesheet" href="/sales/lib/fa/css/all.min.css">
     <!-- Google Font: Poppins -->
     <style>
         /* WHITE THEME – MODERN & CLEAN - ENHANCED FOR MOBILE PWA */
@@ -705,6 +705,21 @@
             filter: grayscale(0.6);
         }
         
+        .six-month-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin: 4px 0 18px;
+            padding: 14px 16px;
+            border-radius: 18px;
+            background: #1e3c72;
+            color: #fff;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
         .tile:hover:not(.disabled) {
             transform: translateY(-4px);
             box-shadow: 0 15px 30px rgba(30,60,114,0.1);
@@ -1556,6 +1571,9 @@
             <div class="loading-spinner"><div class="spinner"></div></div>
         </div>
 
+        <a class="six-month-link" href="reports/six_month_report.html"><i class="fas fa-chart-pie"></i> Six-month report</a>
+        <a class="six-month-link" href="reports/october_attendance.html"><i class="fas fa-file-excel"></i> Monthly attendance Excel</a>
+
         <hr>
         <div class="company-footer">K95 FOODS PRIVATE LIMITED</div>
     </div>
@@ -1608,6 +1626,10 @@ const supabaseClient = window.supabase.createClient(
                 const path = parsedUrl.pathname;
                 const isAuth = path.startsWith('/auth/v1/');
                 const isStorage = path.startsWith('/storage/v1/');
+                // Multipart/blob uploads must go directly to Supabase Storage.
+                // Sending them through the REST proxy strips the body and causes
+                // "No content provided" responses.
+                if (isStorage) return fetch(parsedUrl.toString(), options);
                 const type = isAuth ? 'auth' : isStorage ? 'storage' : 'rest';
                 const prefix = isAuth ? '/auth/v1/' : isStorage ? '/storage/v1/' : '/rest/v1/';
                 const apiPath = path.replace(prefix, '');
@@ -1638,25 +1660,18 @@ function checkPWAInstallation() {
 window.addEventListener('load', checkPWAInstallation);
 
 // ============================================
-// FORCE SERVICE WORKER REGISTRATION
+// NETWORK-ONLY SERVICE WORKER REGISTRATION
 // ============================================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    // Unregister any old service workers first
-    navigator.serviceWorker.getRegistrations().then(registrations => {
-      for (let registration of registrations) {
-        registration.unregister();
-        console.log('Old service worker unregistered');
-      }
-    }).then(() => {
-      // Register the new one
-      navigator.serviceWorker.register('/salesk95/service-worker.js', {
-        scope: '/salesk95/'
-      }).then(reg => {
-        console.log('New service worker registered with scope:', reg.scope);
-      }).catch(err => {
-        console.log('Service worker registration failed:', err);
-      });
+    navigator.serviceWorker.register('/sales/service-worker.js', {
+      scope: '/sales/',
+      updateViaCache: 'none'
+    }).then(reg => {
+      reg.update();
+      console.log('Network-only service worker registered:', reg.scope);
+    }).catch(err => {
+      console.log('Service worker registration failed:', err);
     });
   });
 }
@@ -1670,19 +1685,18 @@ const ALL_TILES = [
     { id: 'stock_report', name: 'Stock Report', icon: 'fa-warehouse', path: 'stock/stock_report.html' },
     { id: 'non_buyer_report', name: 'Outlets', icon: 'fa-user-times', path: 'outlets/outlets.html' },
     { id: 'daily_attendance', name: 'Attendance', icon: 'fa-calendar-check', path: 'attendance/attendance.html' },
-    { id: 'attendance_report', name: 'Attend. Report', icon: 'fa-chart-bar', path: 'attendance_report/attendance_report.html' },
     { id: 'sale_report', name: 'Sales Report', icon: 'fa-chart-line', path: 'sales_dashboard/sales_dashboard.html' },
     { id: 'stock_management', name: 'Order Mgmt', icon: 'fa-boxes', path: 'order_management/order_management.html' },
-    { id: 'payment_management', name: 'Payments', icon: 'fa-credit-card', path: 'payment_management.html' },
-    { id: 'report_manager', name: 'Report Mgr', icon: 'fa-cog', path: 'table_manager/table_manager.html' },
-    { id: 'report_downloader', name: 'Download', icon: 'fa-download', path: 'report_downloader.html' },
-    { id: 'messages', name: 'Messages', icon: 'fa-comment-dots', path: 'messages.html' },
-    { id: 'notifications', name: 'Notif', icon: 'fa-bell', path: 'notifications.html' },
-    { id: 'tab1', name: 'Tool 1', icon: 'fa-toolbox', path: 'tab1.html' },
-    { id: 'tab2', name: 'Tool 2', icon: 'fa-toolbox', path: 'tab2.html' },
-    { id: 'tab3', name: 'Tool 3', icon: 'fa-toolbox', path: 'tab3.html' },
-    { id: 'about_us', name: 'About Us', icon: 'fa-info-circle', path: 'about_us.html' },
-    { id: 'contacts', name: 'Contacts', icon: 'fa-address-book', path: 'contacts.html' }
+    { id: 'payment_management', name: 'Beat Plan', icon: 'fa-route', path: 'beat_plan/beat_plan.html' },
+    { id: 'report_manager', name: 'Admin Panel', icon: 'fa-shield-halved', path: 'table_manager/table_manager.html' },
+    { id: 'report_downloader', name: 'Download', icon: 'fa-download', path: null },
+    { id: 'messages', name: 'Messages', icon: 'fa-comment-dots', path: null },
+    { id: 'notifications', name: 'Notif', icon: 'fa-bell', path: null },
+    { id: 'tab1', name: 'Tool 1', icon: 'fa-toolbox', path: null },
+    { id: 'tab2', name: 'Tool 2', icon: 'fa-toolbox', path: null },
+    { id: 'tab3', name: 'Tool 3', icon: 'fa-toolbox', path: null },
+    { id: 'about_us', name: 'About Us', icon: 'fa-info-circle', path: null },
+    { id: 'contacts', name: 'Contacts', icon: 'fa-address-book', path: null }
 ];
 
 // Updated quick actions: Order Form, Visit Form, Order Mgmt, Attendance
@@ -1914,7 +1928,7 @@ async function handleForgot(event) {
     clearMessages();
     setButtonBusy(button, true, 'Sending…');
     try {
-        const redirectTo = new URL('/salesk95/index.html', window.location.origin).toString();
+        const redirectTo = new URL('/sales/index.html', window.location.origin).toString();
         const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
         if (error) throw error;
         showSuccess('If an account exists for this email, a password reset link has been sent.');
@@ -2415,13 +2429,13 @@ function createSidebar(access) {
     // Add menu items
     const menuContainer = document.getElementById('sidebarMenu');
     ALL_TILES.forEach(tile => {
-        const perm = permissions[tile.id] || { access: 'none' };
+        const perm = getTilePermission(permissions, tile.id);
         const unavailable = perm.access === 'none';
         if (unavailable && !isAdmin) return;
         
         const item = document.createElement('div');
         item.className = `sidebar-item${unavailable ? ' unavailable' : ''}`;
-        if (!unavailable) item.dataset.path = tile.path;
+        if (!unavailable && tile.path) item.dataset.path = tile.path;
         if (unavailable) item.setAttribute('aria-disabled', 'true');
         item.innerHTML = `
             <i class="fas ${tile.icon}"></i>
@@ -2431,6 +2445,8 @@ function createSidebar(access) {
         if (!unavailable) {
             item.addEventListener('click', () => {
                 if (item.dataset.path) window.location.href = item.dataset.path;
+                else if (window.Swal) Swal.fire({icon:'info',title:'Development in progress',text:'This module will be available soon.',confirmButtonColor:'#0a84ff'});
+                else alert('Development in progress. This module will be available soon.');
                 toggleSidebar();
             });
         }
@@ -2452,6 +2468,7 @@ function createSidebar(access) {
 function toggleSidebar() {
     const overlay = document.getElementById('sidebarOverlay');
     const sidebar = document.getElementById('sidebar');
+    if (!overlay || !sidebar) return;
     
     if (overlay.style.display === 'flex') {
         overlay.style.display = 'none';
@@ -2465,21 +2482,31 @@ function toggleSidebar() {
 // ============================================
 // RENDER TILES
 // ============================================
+function getTilePermission(permissions, tileId) {
+    if (tileId === 'daily_attendance') {
+        const daily = permissions.daily_attendance;
+        const report = permissions.attendance_report;
+        if (daily?.access && daily.access !== 'none') return daily;
+        if (report?.access && report.access !== 'none') return report;
+    }
+    return permissions[tileId] || { access:'none', export:false };
+}
+
 function renderTiles(access) {
     const permissions = access.tile_permissions || {};
     const tilesContainer = document.getElementById('tilesContainer');
     const quickActionsContainer = document.getElementById('quickActions');
 
     const allowedTiles = ALL_TILES.filter(tile => {
-        const permission = permissions[tile.id] || { access: 'none' };
+        const permission = getTilePermission(permissions, tile.id);
         return permission.access !== 'none';
     });
 
     let tilesHtml = '';
     allowedTiles.forEach(tile => {
-        const perm = permissions[tile.id] || { access: 'none', export: false };
+        const perm = getTilePermission(permissions, tile.id);
         tilesHtml += `
-            <div class="tile" data-path="${tile.path}">
+            <div class="tile" ${tile.path ? `data-path="${tile.path}"` : 'data-development="true"'}>
                 <i class="fas ${tile.icon}"></i>
                 <div class="title">${tile.name}</div>
             </div>
@@ -2491,7 +2518,7 @@ function renderTiles(access) {
     QUICK_ACTION_IDS.forEach(id => {
         const tile = ALL_TILES.find(t => t.id === id);
         if (!tile) return;
-        const perm = permissions[tile.id] || { access: 'none' };
+        const perm = getTilePermission(permissions, tile.id);
         if (perm.access === 'none') return;
         quickHtml += `
             <div class="quick-action" data-path="${tile.path}">
@@ -2507,6 +2534,8 @@ function renderTiles(access) {
         el.addEventListener('click', () => {
             const path = el.dataset.path;
             if (path) window.location.href = path;
+            else if (window.Swal) Swal.fire({icon:'info',title:'Development in progress',text:'This module will be available soon.',confirmButtonColor:'#0a84ff'});
+            else alert('Development in progress. This module will be available soon.');
         });
     });
 }
@@ -2521,6 +2550,18 @@ async function renderDashboard(user) {
         const access = await fetchUserAccess(user.email);
         currentUser = user;
         currentUserAccess = access;
+
+        const suspendedUntil = access?.tile_permissions?.account_control?.suspended_until;
+        if (suspendedUntil && new Date(suspendedUntil) > new Date()) {
+            const untilText = new Date(suspendedUntil).toLocaleString('en-IN', {
+                timeZone: 'Asia/Kolkata', hour12: true, dateStyle: 'medium', timeStyle: 'short'
+            });
+            const reason = access.tile_permissions.account_control.suspension_reason;
+            document.getElementById('tilesContainer').innerHTML = `<div class="no-tiles-message">Account suspended until ${escapeHtml(untilText)}${reason ? `<br>${escapeHtml(reason)}` : ''}</div>`;
+            await supabaseClient.auth.signOut();
+            setTimeout(() => window.location.reload(), 2500);
+            return;
+        }
         
         // Rebuild navigation for the current user's latest permissions.
         document.getElementById('sidebarOverlay')?.remove();

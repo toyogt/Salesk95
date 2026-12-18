@@ -49,9 +49,9 @@ $allowedTables = [
     'access_manager', 'activity_log', 'attendance_records', 'calendar',
     'distributor_inventory', 'distributor_stock_requests', 'distributors',
     'inventory_transactions', 'non_buyers', 'order_items', 'orders', 'outlets',
-    'products', 'sales_targets', 'users', 'visit_products', 'visits'
+    'products', 'sales_targets', 'salesperson_beat_rules', 'users', 'visit_products', 'visits'
 ];
-$allowedFunctions = ['check_inventory'];
+$allowedFunctions = ['check_inventory', 'mark_own_draft_order_delivered'];
 
 if (!in_array($method, $allowedMethods, true) || !array_key_exists($type, $allowedTypes)) {
     http_response_code(405);
@@ -60,7 +60,7 @@ if (!in_array($method, $allowedMethods, true) || !array_key_exists($type, $allow
 }
 
 if ($path === '' || strlen($path) > 300 || strpos($path, '..') !== false ||
-    !preg_match("~^[A-Za-z0-9._~!$&'()*+,;=:@%/-]+$~", $path)) {
+    !preg_match("~^[A-Za-z0-9._!$&'()*+,;=:@%/-]+$~", $path)) {
     http_response_code(400);
     echo json_encode(['error' => 'Invalid API path']);
     exit;
@@ -92,16 +92,44 @@ if ($type === 'auth') {
     exit;
 }
 
-$query = $_GET;
-unset($query['type'], $query['path']);
 $url = $supabaseUrl . $allowedTypes[$type] . $path;
-if ($query !== []) {
-    $url .= '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+
+// Preserve repeated PostgREST filters such as:
+// created_at=gte...&created_at=lt...
+// PHP's $_GET collapses repeated keys and previously dropped one boundary,
+// causing records from earlier months to leak into monthly reports.
+$rawQuery = (string)($_SERVER['QUERY_STRING'] ?? '');
+if (strlen($rawQuery) > 32768) {
+    http_response_code(414);
+    echo json_encode(['error' => 'Query string is too large']);
+    exit;
+}
+$forwardParts = [];
+foreach (explode('&', $rawQuery) as $part) {
+    if ($part === '') continue;
+    $pair = explode('=', $part, 2);
+    $key = rawurldecode($pair[0]);
+    if ($key === 'type' || $key === 'path') continue;
+    if (!preg_match('/^[A-Za-z0-9_.!$()*+,;:@%\-]+$/', $key) || preg_match('/[\r\n]/', $part)) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Invalid query parameter']);
+        exit;
+    }
+    $forwardParts[] = $part;
+}
+if ($forwardParts !== []) {
+    $url .= '?' . implode('&', $forwardParts);
 }
 
 $incomingHeaders = function_exists('getallheaders') ? getallheaders() : [];
 $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? ($incomingHeaders['Authorization'] ?? $incomingHeaders['authorization'] ?? '');
 $contentType = $_SERVER['CONTENT_TYPE'] ?? 'application/json';
+// PostgREST only accepts JSON for REST mutations. Some older cached clients
+// accidentally sent a JSON body as text/plain; normalize it at this boundary.
+if ($type === 'rest' && in_array($method, ['POST', 'PATCH', 'PUT', 'DELETE'], true) &&
+    stripos($contentType, 'text/plain') === 0) {
+    $contentType = 'application/json';
+}
 $headers = [
     'apikey: ' . $supabaseKey,
     'Authorization: ' . ($authorization !== '' ? preg_replace('/[\r\n]+/', '', $authorization) : 'Bearer ' . $supabaseKey),

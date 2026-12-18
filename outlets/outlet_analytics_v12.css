@@ -1,0 +1,24 @@
+.smart-multi{position:relative;width:100%;text-align:left}
+.smart-trigger{position:relative;display:block;width:100%;min-height:42px;padding:9px 34px 9px 11px;overflow:hidden;color:var(--text);background:#fff;border:1px solid #d1d1d6;border-radius:10px;font:inherit;font-weight:600;text-align:left;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.smart-trigger:after{content:'⌄';position:absolute;right:12px;top:50%;transform:translateY(-58%);color:var(--muted);font-weight:700}
+.smart-menu{position:absolute;z-index:40;top:calc(100% + 4px);right:0;left:0;display:none;width:100%;max-height:260px;overflow:auto;padding:8px;background:#fff;border:1px solid var(--line);border-radius:13px;box-shadow:0 16px 36px rgba(0,0,0,.16)}
+.smart-menu.open{display:block}
+.smart-menu>input{display:block;width:100%;min-height:36px;margin:0;padding:8px;border:1px solid #d1d1d6;border-radius:9px;background:#fff;font:inherit}
+.smart-actions{display:flex;justify-content:flex-start;gap:6px;padding:7px 0}
+.smart-actions button{width:auto;min-height:0;padding:5px 9px;color:var(--blue);background:#eef6ff;border:0;border-radius:8px;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.smart-options{max-height:220px;overflow:auto}
+.smart-options label{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;padding:7px;border-radius:8px;color:var(--text);font-size:13px;font-weight:500;line-height:1.3;text-align:left;cursor:pointer}
+.smart-options label:hover{background:#f2f7ff}
+.smart-options input[type="checkbox"]{width:16px;height:16px;min-width:16px;max-width:16px;min-height:16px;max-height:16px;margin:0;padding:0;flex:0 0 16px;accent-color:var(--blue)}
+.smart-options span{min-width:0;flex:1 1 auto}
+.kpi-grid{gap:11px}
+.kpi{min-height:124px;padding:13px;border-radius:17px;box-shadow:0 7px 20px rgba(0,0,0,.045)}
+.kpi i{width:31px;height:31px;margin-bottom:9px;border-radius:10px}
+.kpi span{font-size:11px}
+.kpi strong{margin:3px 0;font-size:23px}
+.kpi small{font-size:10px}
+@media(max-width:520px){
+  .kpi{min-height:118px;padding:11px}
+  .kpi strong{font-size:21px}
+  .smart-menu{max-height:240px}
+}

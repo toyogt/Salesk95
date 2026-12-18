@@ -54,7 +54,7 @@ if (supabaseAvailable) {
                     const type = isAuth ? 'auth' : 'rest';
                     const apiPath = path.replace(isAuth ? '/auth/v1/' : '/rest/v1/', '');
 
-                    const proxyUrl = new URL('/salesk95/proxy.php', window.location.origin);
+                    const proxyUrl = new URL('/sales/proxy.php', window.location.origin);
                     proxyUrl.searchParams.set('type', type);
                     proxyUrl.searchParams.set('path', apiPath);
 
@@ -146,6 +146,7 @@ class K95OrderApp {
         this.orderItems = {};
         this.nonBuyerOutletIds = new Set();
         this.orderedOutletIds = new Set();
+        this.visitedOutletIds = new Set();
         this.currentAccess = null;
         this.isNewOutlet = false;
         this.outletMode = 'all';
@@ -245,6 +246,16 @@ class K95OrderApp {
 
             this.currentAccess = access;
             this.renderUserAvatar();
+
+            if (window.BeatRotation?.loadRulesForEmail) {
+                try {
+                    await window.BeatRotation.loadRulesForEmail(supabaseClient, session.user.email);
+                } catch (beatError) {
+                    console.warn('Beat rules unavailable; falling back to visit_day only.', beatError);
+                    window.BeatRotation.setRules([], session.user.email);
+                }
+            }
+
             await this.loadDistributorsForUser();
         } catch (error) {
             console.error('Order Form initialization failed:', error);
@@ -324,6 +335,7 @@ class K95OrderApp {
         userData.distributor_id = distributorId;
         userData.distributor_name = selectedDistributor.distributor_name;
         localStorage.setItem(this.CACHE.USER, JSON.stringify(userData));
+        this.updateBeatRotationLabel();
 
         document.getElementById('orderSection').style.display = 'none';
         this.showPageState(`Loading ${selectedDistributor.distributor_name}...`);
@@ -371,14 +383,15 @@ class K95OrderApp {
         const nextMonthStart = `${nextYear}-${String(nextMonth).padStart(2, '0')}-01`;
         return {
             reportMonth: monthStart,
+            nextMonthStart,
             startIso: new Date(`${monthStart}T00:00:00+05:30`).toISOString(),
             endIso: new Date(`${nextMonthStart}T00:00:00+05:30`).toISOString()
         };
     }
 
     async loadOutletStatuses(distributorId) {
-        const { reportMonth, startIso, endIso } = this.getCurrentMonthBounds();
-        const [nonBuyersResult, ordersResult] = await Promise.all([
+        const { reportMonth, nextMonthStart, startIso, endIso } = this.getCurrentMonthBounds();
+        const [nonBuyersResult, ordersResult, visitsResult] = await Promise.all([
             supabaseClient
                 .from('non_buyers')
                 .select('outlet_id')
@@ -390,14 +403,23 @@ class K95OrderApp {
                 .eq('distributor_id', distributorId)
                 .gte('created_at', startIso)
                 .lt('created_at', endIso)
-                .not('order_status', 'in', '("Draft","Cancelled")')
+                .neq('order_status', 'Cancelled'),
+            supabaseClient
+                .from('visits')
+                .select('outlet_id')
+                .eq('distributor_id', distributorId)
+                .gte('visit_date', reportMonth)
+                .lt('visit_date', nextMonthStart)
+                .not('outlet_id', 'is', null)
         ]);
 
         if (nonBuyersResult.error) throw nonBuyersResult.error;
         if (ordersResult.error) throw ordersResult.error;
+        if (visitsResult.error) throw visitsResult.error;
 
         this.nonBuyerOutletIds = new Set((nonBuyersResult.data || []).map(row => row.outlet_id));
         this.orderedOutletIds = new Set((ordersResult.data || []).map(row => row.outlet_id));
+        this.visitedOutletIds = new Set((visitsResult.data || []).map(row => row.outlet_id));
     }
 
     async loadInventory(distributorId) {
@@ -430,6 +452,24 @@ class K95OrderApp {
         }
     }
 
+    updateBeatRotationLabel(outletCount) {
+        const BeatRotation = window.BeatRotation;
+        const label = document.getElementById('beatRotationLabel');
+        if (!label) return;
+        if (this.outletMode !== 'beatplan' || !BeatRotation) {
+            label.hidden = true;
+            label.textContent = '';
+            return;
+        }
+        BeatRotation.updateBeatLabel(
+            label,
+            this.currentUser?.email,
+            new Date(),
+            this.currentDistributor?.distributor_id,
+            outletCount
+        );
+    }
+
     setOutletMode(mode) {
         this.outletMode = mode;
         document.querySelectorAll('.mode-btn').forEach(btn => {
@@ -439,6 +479,7 @@ class K95OrderApp {
         if (outletSelect) outletSelect.value = '';
         const selectedType = document.getElementById('selectedOutletType');
         if (selectedType) selectedType.value = '';
+        this.updateBeatRotationLabel();
         this.renderOutlets();
     }
 
@@ -450,21 +491,27 @@ class K95OrderApp {
         } else if (this.outletMode === 'nonbuyers') {
             return this.outletsData.filter(outlet => this.nonBuyerOutletIds.has(outlet.outlet_id));
         } else if (this.outletMode === 'beatplan') {
+            const BeatRotation = window.BeatRotation;
+            const email = this.currentUser?.email;
+            if (BeatRotation) {
+                return BeatRotation.filterBeatOutlets(this.outletsData, email, new Date());
+            }
             const todayName = new Intl.DateTimeFormat('en-US', {
                 weekday: 'long',
                 timeZone: 'Asia/Kolkata'
             }).format(new Date());
-            return this.outletsData.filter(o => o.visit_day === todayName);
+            return this.outletsData.filter(o => {
+                const day = BeatRotation?.normalDay?.(o.visit_day) || o.visit_day;
+                return day === todayName || day === 'Flexible';
+            });
         }
         return [];
     }
 
     getOutletStatusClass(outletId) {
-        if (this.outletMode === 'nonbuyers') return 'outlet-nonbuyer';
-        if (this.outletMode === 'beatplan') return 'outlet-beatplan';
-        if (this.nonBuyerOutletIds.has(outletId)) return 'outlet-nonbuyer';
         if (this.orderedOutletIds.has(outletId)) return 'outlet-ordered';
-        return '';
+        if (this.visitedOutletIds.has(outletId)) return 'outlet-visited';
+        return 'outlet-no-activity';
     }
 
     renderOutlets() {
@@ -472,7 +519,10 @@ class K95OrderApp {
         const typeButtons = document.getElementById('outletTypeButtons');
 
         return this.getOutletsByMode().then(filteredOutlets => {
-            filteredOutlets.sort((a, b) => (a.outlet_name || '').toLowerCase().localeCompare(b.outlet_name || ''));
+            if (this.outletMode !== 'beatplan') {
+                filteredOutlets.sort((a, b) => (a.outlet_name || '').toLowerCase().localeCompare(b.outlet_name || ''));
+            }
+            this.updateBeatRotationLabel(this.outletMode === 'beatplan' ? filteredOutlets.length : undefined);
 
             const types = [...new Set(filteredOutlets.map(o => o.outlet_type || 'UNKNOWN'))];
             typeButtons.innerHTML = '<button type="button" class="outlet-type-btn active" data-type="ALL" onclick="k95App.filterOutletsByType(\'ALL\')">All</button>' +
@@ -556,7 +606,7 @@ class K95OrderApp {
     updateOutletSelectColour() {
         const select = document.getElementById('outletSel');
         if (!select) return;
-        select.classList.remove('outlet-nonbuyer', 'outlet-ordered', 'outlet-beatplan');
+        select.classList.remove('outlet-nonbuyer', 'outlet-ordered', 'outlet-beatplan', 'outlet-visited', 'outlet-no-activity');
         const statusClass = select.selectedOptions[0]?.dataset.statusClass;
         if (statusClass) select.classList.add(statusClass);
     }
@@ -973,6 +1023,7 @@ class K95OrderApp {
                 });
             }
 
+            this.orderedOutletIds.add(outletId);
             this.clearForm({ preserveMessage: true });
             this.showProcessingSuccess('Order saved successfully', `${orderNumber} was saved as Draft.`);
             await new Promise(resolve => setTimeout(resolve, 700));
